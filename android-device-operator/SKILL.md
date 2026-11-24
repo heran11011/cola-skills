@@ -76,7 +76,10 @@ node "$SKILL/scripts/cli.mjs" open --to 'https://example.com/page'
 | `css:#id > div:nth-of-type(2)` | CSS 选择器，最精确 |
 | `text:开始答题` | 文本完全相等 |
 | `text~:开始` | 文本包含 |
-| `ax:12` | 无障碍树节点序号（device 通道） |
+| `ax:12` | 无障碍树节点序号（device 通道）。**只在本轮 snapshot 内有效**，弹窗/广告/多一行都会让它整体位移；跨轮调用请用 `text:` |
+
+> `ax:` 失效时工具会拿上一帧的 role + 文案 + 位置在新一帧里重认一次（返回 `detail.rematched`），
+> 认不出来才报 `RefNotFound`。但**跨轮调用请优先用 `text:` / `text~:`**，那才是稳的写法。
 
 ## 第四步：固化流程
 
@@ -122,7 +125,7 @@ node "$SKILL/scripts/cli.mjs" close --url 片段    # 关掉多余标签
 - `GateClosed` — 微信调试开关没开，必须人手点一次
 - `NoTarget` — 页面被回收，或指定的 `--url` 已经不在任何标签里
 - `TargetAmbiguous` — 同一站点开了多个标签，用 `close` 清理或给更长的 `--url`
-- `NonAsciiInput` — 纯 adb 输不了中文，请用户自己输入，或者改用 webview 通道
+- `NonAsciiInput` — 纯 adb 输不了中文。现在 device 通道会自动找机器上的 ADBKeyboard 系输入法（`com.android.adbkeyboard` / `com.github.uiautomator`），找不到才报这个错——那种情况装一次 AdbKeyboard 就好，或者改走 webview 通道
 
 ## 不要做的事
 
@@ -136,7 +139,8 @@ node "$SKILL/scripts/cli.mjs" close --url 片段    # 关掉多余标签
 
 - 微信小程序不走这条链（独立 devtools 体系）
 - iOS 不覆盖（另需 Web Inspector / XCUITest）
-- 中文输入在 device 通道不可用，webview 通道可以（直接写 value）
+- 中文输入：webview 通道直接写 value；device 通道需机器上装有 ADBKeyboard 系输入法（会自动切换并用完还原），没有则报 `NonAsciiInput`
+- 自绘页面（游戏化 UI、部分 App 详情页）无障碍树可能是**上一屏的陈旧树**，本工具不截图，这类页面它会「看着正常但点不动」，换设备截图方案处理
 - 调试开关可能随 App 版本失效，这是通道本身的属性
 
 ## 参考

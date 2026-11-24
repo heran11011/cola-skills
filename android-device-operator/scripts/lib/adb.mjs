@@ -203,16 +203,101 @@ export function keyevent(code, { serial } = {}) {
   shell(`input keyevent ${code}`, { serial })
 }
 
-/** 只在 ASCII 场景可用；中文请走人机交接（见 references/failures.md）。 */
+/** 只在 ASCII 场景用 `input text`；中文/emoji 走 IME 广播（见 inputText）。 */
+export function inputTextAscii(text, { serial } = {}) {
+  shell(`input text ${quoteForShell(text)}`, { serial })
+}
+
+/**
+ * 给 device 通道补上中文输入。
+ *
+ * 顺序：
+ *   1. 纯 ASCII → `input text`（最省事，不需要任何额外组件）
+ *   2. 装了 ADBKeyboard 系 IME → 切 IME + `am broadcast -a ADB_INPUT_B64 --es msg <base64>`，用完切回原输入法
+ *   3. 都没有 → NonAsciiInput，并给出可执行的修复命令
+ *
+ * 注意：广播前必须让目标输入框处于聚焦状态（先 click），且 IME 切换是全局副作用，
+ * 所以这里会记下原输入法并在完成后还原，避免把用户手机停在奇怪的键盘上。
+ */
 export function inputText(text, { serial } = {}) {
-  if (!/^[\x20-\x7E\n\t]*$/.test(text)) {
+  const str = String(text ?? '')
+  if (/^[\x20-\x7E\n\t]*$/.test(str)) {
+    inputTextAscii(str, { serial })
+    return { via: 'input-text' }
+  }
+
+  const ime = findAdbIme({ serial })
+  if (!ime) {
     throw new ChannelError(
       'NonAsciiInput',
-      '纯 adb 的 input text 只支持 ASCII',
-      '中文/emoji 输入请交给人手输入，或改用 CDP 通道写 value（H5 页面可用）'
+      '这台机器上没有可用的 ADB 输入法，`input text` 又只吃 ASCII',
+      '二选一：① 装一次 AdbKeyboard（https://github.com/senzhk/ADBKeyBoard/releases，adb install 后自动可用）；' +
+        '② 该页面是 H5 就改走 webview 通道（直接写 value，中文无压力）；③ 让用户自己输入'
     )
   }
-  shell(`input text ${quoteForShell(text)}`, { serial })
+
+  const prev = currentIme({ serial })
+  setIme(ime, { serial })
+  try {
+    shell(`am broadcast -a ADB_INPUT_B64 --es msg ${quoteForShell(encodeBroadcastText(str))}`, { serial })
+    // 广播是异步的，立刻切回输入法会把这次输入截断
+    syncWait(400)
+  } finally {
+    if (prev && prev !== ime) setIme(prev, { serial })
+  }
+  return { via: 'ime-broadcast', ime }
+}
+
+/** ADBKeyboard 系列的两种包名（社区版 / uiautomator2 里带的那份）。 */
+export const ADB_IME_CANDIDATES = ['com.android.adbkeyboard/.AdbIME', 'com.github.uiautomator/.AdbKeyboard']
+
+/** 从 `ime list -s -a` 的输出里挑一个可用的 ADB 输入法。 */
+export function pickAdbIme(listOutput) {
+  const lines = String(listOutput || '').split(/\r?\n/).map((s) => s.trim())
+  for (const want of ADB_IME_CANDIDATES) {
+    if (lines.some((l) => l === want || l.startsWith(`${want.split('/')[0]}/`))) return want
+  }
+  return null
+}
+
+export function encodeBroadcastText(text) {
+  return Buffer.from(String(text), 'utf8').toString('base64')
+}
+
+/** 当前默认输入法，用作还原。 */
+export function currentIme({ serial } = {}) {
+  const r = adb(serial ? ['-s', serial, 'shell', 'settings get secure default_input_method'] : ['shell', 'settings get secure default_input_method'])
+  const v = (r.stdout || '').trim()
+  return v && v !== 'null' ? v : null
+}
+
+export function listImes({ serial } = {}) {
+  const r = adb(serial ? ['-s', serial, 'shell', 'ime list -s -a'] : ['shell', 'ime list -s -a'])
+  return r.code === 0 ? r.stdout : ''
+}
+
+/** 已装且已注册的 ADB 输入法；没有返回 null。 */
+export function findAdbIme({ serial } = {}) {
+  try {
+    return pickAdbIme(listImes({ serial }))
+  } catch {
+    return null
+  }
+}
+
+export function setIme(ime, { serial } = {}) {
+  const s = serial ? ['-s', serial] : []
+  adb([...s, 'shell', `ime enable ${ime}`])
+  adb([...s, 'shell', `ime set ${ime}`])
+}
+
+function syncWait(ms) {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+  } catch {
+    const until = Date.now() + ms
+    while (Date.now() < until) {}
+  }
 }
 
 function quoteForShell(s) {
@@ -234,22 +319,52 @@ export function screenSize({ serial } = {}) {
 
 const DUMP_PATH = '/sdcard/cola_ui_dump.xml'
 
+/**
+ * 无障碍树 dump 参数。
+ *
+ * 为什么必须带 `--compressed`：不压缩时系统会把整棵树（含大量空节点）序列化进
+ * 一个巨大的临时文件，实测重页面会直接把进程打死（exit=137，logcat 里
+ * `DumpCommand` + `RuntimeException: Bad file descriptor`）。加了开关后同一页面稳定成功，
+ * 体积也从几百 KB 掉到几十 KB。
+ */
+export function uiDumpCommand(dumpPath = DUMP_PATH) {
+  return `uiautomator dump --compressed ${dumpPath}`
+}
+
 /** 拉一份无障碍树 XML。注意：会占用 UiAutomation，别和 Appium/uiautomator 并发。 */
 export function uiXml({ serial } = {}) {
   const s = serial ? ['-s', serial] : []
-  const dump = adb([...s, 'shell', `uiautomator dump ${DUMP_PATH}`], { timeout: 30000 })
-  if (dump.code !== 0) {
-    throw new ChannelError(
-      'UiDumpFail',
-      `uiautomator dump 失败：${(dump.stderr || dump.stdout).trim().slice(0, 200)}`,
-      '确认屏幕已解锁；若另一进程占用 UiAutomation，先停掉它'
-    )
+  let lastErr = ''
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const dump = adb([...s, 'shell', uiDumpCommand()], { timeout: 30000 })
+    if (dump.code === 0) {
+      const r = adb([...s, 'exec-out', `cat ${DUMP_PATH}`], { timeout: 30000 })
+      if (r.code === 0 && r.stdout.includes('<hierarchy')) return r.stdout
+      lastErr = '拉取 UI XML 失败或内容不完整'
+    } else {
+      lastErr = (dump.stderr || dump.stdout).trim().slice(0, 200)
+    }
+    // 息屏时 dump 经常失败：唤醒再试一次，而不是直接把 UiDumpFail 甩给调用方
+    if (attempt === 0) {
+      adb([...s, 'shell', 'input keyevent KEYCODE_WAKEUP'])
+      adb([...s, 'shell', 'dumpsys power | grep -m1 mWakefulness='])
+      sleepSync(400)
+    }
   }
-  const r = adb([...s, 'exec-out', `cat ${DUMP_PATH}`], { timeout: 30000 })
-  if (r.code !== 0 || !r.stdout.includes('<hierarchy')) {
-    throw new ChannelError('UiDumpFail', '拉取 UI XML 失败或内容不完整')
+  throw new ChannelError(
+    'UiDumpFail',
+    `uiautomator dump 失败：${lastErr}`,
+    '确认屏幕已解锁；若另一进程占用 UiAutomation（Appium/uiautomator2），先停掉它'
+  )
+}
+
+function sleepSync(ms) {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+  } catch {
+    const until = Date.now() + ms
+    while (Date.now() < until) {}
   }
-  return r.stdout
 }
 
 function decodeEntities(s) {

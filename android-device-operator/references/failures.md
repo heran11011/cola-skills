@@ -45,10 +45,16 @@
 
 | code | 含义 | 处置 |
 |---|---|---|
-| `NonAsciiInput` | 纯 adb 不能输中文 | 改走 webview 通道 `type`；或请用户自己输入 |
+| `NonAsciiInput` | 机器上没有 ADBKeyboard 系输入法，纯 adb 也输不了中文 | 装一次 AdbKeyboard（`adb install AdbKeyboard.apk`）后工具会自动切换输入法并还原；或改走 webview 通道 `type`；或请用户自己输入 |
 
-**中文输入的正确解法**：H5 页面用 webview 通道（直接写 `value` + 派发事件，中文无压力）；
-原生输入框则交给人手输入。不要为了填一个中文框去装输入法 APK —— 收益太小。
+**中文输入的三条路**（按代价排）：
+
+1. H5 页面 → webview 通道直接写 `value` + 派发事件，中文无压力（首选）
+2. 原生输入框 → device 通道会检测 `com.android.adbkeyboard/.AdbIME` 或 `com.github.uiautomator/.AdbKeyboard`；
+   有就临时切过去用 `ADB_INPUT_B64` 广播，用完切回原来的输入法
+3. 两者都没有 → 请用户自己输入
+
+如果这台机器上要反复填中文（采集名单、填表、搜索），装一次 AdbKeyboard 是划算的；只填一两个框就交给人手。
 
 ## 流程类
 

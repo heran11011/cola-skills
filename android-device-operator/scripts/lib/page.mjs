@@ -119,6 +119,39 @@ export function signature(page) {
   return createHash('sha1').update(`${head}##${shape}`).digest('hex').slice(0, 16)
 }
 
+/**
+ * 当 `ax:N` 在新一帧里失效时，拿上一帧的「长什么样」去新帧里重新认一下。
+ *
+ * 为什么需要：无障碍树的 ref 是「遍历序号」，弹窗出现、列表多一行、广告插入
+ * 都会让所有序号整体位移，于是「上一轮 snapshot 拿到的 ax:51」在下一轮就是别人了。
+ * 光靠序号是最脆的写法；role + 文案 + 位置才是相对稳的。
+ *
+ * 返回 { el, score } 或 null。score 越小越可信。
+ */
+export function rematchElement(prevPage, page, ref, { maxDistance = 240 } = {}) {
+  if (!ref?.startsWith('ax:') || !prevPage) return null
+  const prev = (prevPage.elements || []).find((e) => e.ref === ref)
+  if (!prev || !prev.box) return null
+  const pcx = prev.box.x + prev.box.w / 2
+  const pcy = prev.box.y + prev.box.h / 2
+  const want = normText(prev.text)
+
+  let best = null
+  for (const el of page.elements || []) {
+    if (!el.box) continue
+    const sameText = want && normText(el.text) === want
+    const sameRole = prev.role && el.role === prev.role
+    if (!sameText && !(sameRole && prev.clickable && el.clickable)) continue
+    const cx = el.box.x + el.box.w / 2
+    const cy = el.box.y + el.box.h / 2
+    const dist = Math.hypot(cx - pcx, cy - pcy)
+    if (dist > maxDistance) continue
+    const score = (sameText ? 0 : 40) + (sameRole ? 0 : 20) + dist
+    if (!best || score < best.score) best = { el, score, dist: Math.round(dist) }
+  }
+  return best
+}
+
 /** 按 ref 找元素。ref 支持 css: / id: / text: / text~: / ax: */
 export function findElement(page, ref) {
   if (!ref) return null

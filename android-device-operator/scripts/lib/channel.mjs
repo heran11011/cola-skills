@@ -13,7 +13,7 @@ import {
   version as cdpVersion
 } from './cdp.mjs'
 import * as adb from './adb.mjs'
-import { SNAPSHOT_JS, checkCond, findElement, normText, signature } from './page.mjs'
+import { SNAPSHOT_JS, checkCond, findElement, normText, rematchElement, signature } from './page.mjs'
 
 const DEFAULT_PORT = Number(process.env.CDP_PORT || 9223)
 
@@ -310,6 +310,7 @@ class DeviceChannel {
       channel: 'device'
     }
     page.signature = signature(page)
+    this.lastPage = page
     return page
   }
 
@@ -335,14 +336,31 @@ class DeviceChannel {
     }
 
     // click / type 都需要先定位
+    const prev = this.lastPage          // snapshot 会覆盖 lastPage，先留住上一帧
     const page = await this.snapshot()
     let el = findElement(page, action.ref)
+    let rematched = null
+    if (!el) {
+      // ax:N 是遍历序号，弹窗/广告/多一行都会让它整体位移。
+      // 拿上一帧的文案与位置重新认一次，比直接 RefNotFound 有用得多。
+      const hit = rematchElement(prev && prev !== page ? prev : null, page, action.ref)
+      if (hit) {
+        el = hit.el
+        rematched = { ref: action.ref, to: hit.el.ref, score: hit.score, dist: hit.dist }
+      }
+    }
     if (!el && action.xy) {
       const [x, y] = action.xy
       el = { box: { x: x - 1, y: y - 1, w: 2, h: 2 }, text: action.ref ?? '(坐标)' }
     }
     if (!el?.box) {
-      throw new ChannelError('RefNotFound', `在无障碍树里找不到：${action.ref}`, '先跑 snapshot 看可用元素')
+      throw new ChannelError(
+        'RefNotFound',
+        `在无障碍树里找不到：${action.ref}`,
+        action.ref?.startsWith('ax:')
+          ? 'ax: 序号只在当次 snapshot 内有效，跨轮调用请改用 text:文案 或 text~:片段'
+          : '先跑 snapshot 看可用元素'
+      )
     }
     const cx = el.box.x + el.box.w / 2
     const cy = el.box.y + el.box.h / 2
@@ -351,7 +369,11 @@ class DeviceChannel {
       await sleep(250)
       adb.inputText(action.text ?? '', { serial: this.serial })
     }
-    return { ok: true, channel: this.kind, detail: { tapped: [Math.round(cx), Math.round(cy)], text: el.text } }
+    return {
+      ok: true,
+      channel: this.kind,
+      detail: { tapped: [Math.round(cx), Math.round(cy)], text: el.text, rematched }
+    }
   }
 
   async expect(cond, timeoutSeconds) {
