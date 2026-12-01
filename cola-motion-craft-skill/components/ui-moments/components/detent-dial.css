@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Component: detent-dial (刻度旋钮 · Detent Dial)
+   Signature Accent: Precision Instrument Orange (#FF6B2C)
+   ========================================================================== */
+
+.uim-dial-wrap {
+  --accent: #ff6b2c;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.uim-dial {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  --turn: -27deg;
+}
+
+/* Restrained orange ambient aura behind active dial side */
+.uim-dial-glow {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 24%,
+    color-mix(in srgb, var(--accent) 26%, transparent) 0%,
+    transparent 64%
+  );
+  transform: rotate(var(--turn));
+  filter: blur(10px);
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+:root[data-theme="porcelain"] .uim-dial-glow {
+  opacity: 0.45;
+}
+
+:root[data-theme="mono"] .uim-dial-glow {
+  opacity: 0.16;
+}
+
+/* 11 Radial Detent Ticks */
+.uim-dial-ticks i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 8px;
+  margin: -4px -1.5px;
+  border-radius: 2px;
+  background: var(--rail);
+  transform: rotate(var(--a)) translateY(-70px) scaleY(var(--pop, 1));
+  transition: background 0.22s, height 0.26s var(--spring), margin 0.26s var(--spring), box-shadow 0.24s;
+}
+
+.uim-dial-ticks i[data-on] {
+  background: var(--accent);
+  height: 12px;
+  margin-top: -6px;
+}
+
+.uim-dial-ticks i[data-current] {
+  height: 14px;
+  margin-top: -7px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* Machined Rotary Knob */
+.uim-dial-knob {
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 50% 22%,
+      color-mix(in srgb, var(--raised) 86%, #ffffff 14%) 0%,
+      var(--raised) 56%,
+      color-mix(in srgb, var(--raised) 88%, #000000 12%) 100%
+    );
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 1px var(--line-strong);
+  transform: rotate(var(--turn));
+  transition: scale 130ms var(--return-ease);
+  touch-action: none;
+  cursor: grab;
+}
+
+/* Delicate inner machined bezel ring */
+.uim-dial-knob::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.uim-dial[data-dragging] .uim-dial-knob {
+  scale: 0.965;
+  cursor: grabbing;
+}
+
+/* Precision Instrument Orange Indicator Notch */
+.uim-dial-notch {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 4px;
+  height: 15px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 68%, transparent);
+}
+
+:root[data-theme="mono"] .uim-dial-notch,
+:root[data-theme="mono"] .uim-dial-ticks i[data-current] {
+  box-shadow: none;
+}
+
+/* Center Tabular Numeric Display with Roll Clip Window */
+.uim-dial-readout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.uim-dial-window {
+  height: 32px;
+  min-width: 42px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.uim-dial-value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  will-change: transform, opacity;
+}
+
+:root[data-theme="porcelain"] .uim-dial-knob {
+  background: radial-gradient(circle at 50% 24%, #ffffff 0%, #f1f0ec 64%, #e5e4de 100%);
+  box-shadow:
+    0 2px 5px rgb(16 18 24 / 0.1),
+    0 10px 22px rgb(16 18 24 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 0 0 1px rgb(20 22 26 / 0.09);
+}

@@ -1,0 +1,241 @@
+/* ==========================================================================
+   Component: pull-cord (拉绳灯 · Pull Cord Lamp)
+   Signature Accent: Warm Amber Gold (#FFB547)
+   ========================================================================== */
+
+.uim-pull-cord {
+  --accent: #ffb547;
+  --lit: 0;
+  --pull: 0px;
+  --cord: 0.48;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+/* Soft ambient floor light pool washed across stage when lamp is lit */
+.uim-lamp-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(
+      ellipse 72% 62% at 50% 68%,
+      color-mix(in srgb, var(--accent) calc(var(--lit) * 26%), transparent),
+      transparent 72%
+    );
+}
+
+:root[data-theme="porcelain"] .uim-lamp-ambient {
+  background:
+    radial-gradient(
+      ellipse 72% 62% at 50% 68%,
+      color-mix(in srgb, var(--accent) calc(var(--lit) * 22%), transparent),
+      transparent 72%
+    );
+}
+
+.uim-lamp {
+  position: relative;
+  width: 180px;
+  height: 184px;
+  z-index: 2;
+}
+
+/* Volumetric spotlight cone */
+.uim-lamp-beam {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  width: 240px;
+  height: 164px;
+  margin-left: -120px;
+  pointer-events: none;
+  clip-path: polygon(39% 0%, 61% 0%, 96% 100%, 4% 100%);
+  background:
+    radial-gradient(
+      ellipse 56% 82% at 50% 0%,
+      color-mix(in srgb, var(--accent) 62%, #fff8e6) 0%,
+      color-mix(in srgb, var(--accent) 44%, transparent) 34%,
+      color-mix(in srgb, var(--accent) 14%, transparent) 66%,
+      transparent 94%
+    );
+  opacity: calc(var(--lit) * 0.96);
+  transform-origin: 50% 0%;
+  transform: scaleY(calc(0.86 + var(--lit) * 0.14));
+  transition: opacity 0.28s var(--ease), transform 0.34s var(--ease);
+}
+
+/* Tight inner core beam for realistic falloff */
+.uim-lamp-beam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(44% 0%, 56% 0%, 76% 100%, 24% 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 55%, #ffffff) 0%,
+    color-mix(in srgb, var(--accent) 20%, transparent) 48%,
+    transparent 88%
+  );
+  opacity: 0.72;
+}
+
+/* Machined top finial cap on dome shade */
+.uim-lamp-stem {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 20px;
+  height: 9px;
+  margin-left: -10px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--raised) 76%, #ffffff 24%),
+    var(--raised)
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  z-index: 2;
+}
+
+:root[data-theme="porcelain"] .uim-lamp-stem {
+  background: linear-gradient(180deg, #3c414d 0%, #242830 100%);
+}
+
+/* Architectural dome lamp shade */
+.uim-lamp-shade {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  width: 78px;
+  height: 36px;
+  margin-left: -39px;
+  border-radius: 40px 40px 10px 10px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--raised) 84%, #ffffff 16%) 0%,
+    var(--raised) 58%,
+    color-mix(in srgb, var(--raised) 82%, #000000 18%) 100%
+  );
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 -2px 4px color-mix(in srgb, var(--accent) calc(var(--lit) * 45%), transparent);
+  z-index: 3;
+}
+
+/* Subtle bottom inner lip of shade */
+.uim-lamp-shade::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 4px;
+  border-radius: 0 0 8px 8px;
+  background: color-mix(in srgb, var(--accent) calc(var(--lit) * 75%), rgb(0 0 0 / 0.35));
+}
+
+/* Incandescent bulb */
+.uim-lamp-bulb {
+  position: absolute;
+  top: 41px;
+  left: 50%;
+  width: 24px;
+  height: 22px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent) 42%, #fff8e1) calc(var(--lit) * 100%),
+    var(--rail)
+  );
+  box-shadow:
+    0 0 calc(22px * var(--lit)) calc(6px * var(--lit)) color-mix(in srgb, var(--accent) calc(var(--lit) * 72%), transparent),
+    0 0 calc(6px * var(--lit)) calc(1px * var(--lit)) rgb(255 250 232 / calc(var(--lit) * 0.9));
+  z-index: 2;
+  transition: background 0.22s var(--ease), box-shadow 0.28s var(--ease);
+}
+
+/* Pull cord string */
+.uim-lamp-cord {
+  position: absolute;
+  top: 42px;
+  left: calc(50% + 27px);
+  width: 2px;
+  height: 112px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--muted) 70%, var(--ink) 30%),
+    var(--muted)
+  );
+  transform-origin: top center;
+  transform: scaleY(var(--cord));
+  z-index: 2;
+}
+
+/* Machined tactile pull bead */
+.uim-lamp-bead {
+  position: absolute;
+  top: 90px;
+  left: calc(50% + 28px);
+  width: 16px;
+  height: 24px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) calc(var(--lit) * 45%), var(--raised)) 0%,
+    color-mix(in srgb, var(--muted) 72%, var(--raised)) 100%
+  );
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.36),
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px var(--line-strong);
+  transform: translate3d(0, var(--pull), 0);
+  cursor: grab;
+  touch-action: pan-x;
+  z-index: 4;
+}
+
+.uim-lamp-bead::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  right: 3px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.uim-lamp-bead:hover {
+  filter: brightness(1.12);
+}
+
+.uim-lamp-bead[data-pointer-active] {
+  cursor: grabbing;
+}
+
+/* Porcelain light-mode contrast refinement */
+:root[data-theme="porcelain"] .uim-lamp-shade {
+  background: linear-gradient(180deg, #2d313a 0%, #1d2027 100%);
+  box-shadow:
+    0 8px 18px rgb(20 22 26 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+:root[data-theme="porcelain"] .uim-lamp-bead {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) calc(var(--lit) * 55%), #525763),
+    #353944
+  );
+}

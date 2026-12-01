@@ -1,0 +1,99 @@
+/* ==========================================================================
+   Component: magnet-grid (磁吸点阵 · Magnet Grid)
+   Monochrome high-contrast industrial dot matrix + near-field specular highlight wave
+   ========================================================================== */
+
+.uim-magnet-wrap {
+  --accent: #7dd3fc;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.uim-magnet {
+  position: relative;
+  width: 224px;
+  height: 144px;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  place-items: center;
+  padding: 14px;
+  border-radius: 18px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Localized near-field pointer halo beneath the attracted dots */
+.uim-magnet-field {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 118px;
+  height: 118px;
+  margin: -59px 0 0 -59px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 34%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 10%, transparent) 44%,
+    transparent 74%
+  );
+  filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+:root[data-theme="porcelain"] .uim-magnet-field {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 24%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 7%, transparent) 46%,
+    transparent 74%
+  );
+}
+
+:root[data-theme="mono"] .uim-magnet-field {
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.16) 0%,
+    rgb(255 255 255 / 0.04) 48%,
+    transparent 74%
+  );
+}
+
+.uim-magnet i {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  --p: 0;
+  --x: 0px;
+  --y: 0px;
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--accent) 68%, var(--ink)) calc(var(--p) * 100%),
+    var(--ink)
+  );
+  opacity: calc(0.26 + var(--p) * 0.74);
+  box-shadow: 0 0 calc(var(--p) * 10px) color-mix(in srgb, var(--accent) calc(var(--p) * 62%), transparent);
+  transform: translate3d(var(--x), var(--y), 0) scale(calc(1 + var(--p) * 1.25));
+  transition: transform 0.42s var(--spring), opacity 0.28s, background 0.25s, box-shadow 0.28s;
+  will-change: transform, opacity;
+}
+
+:root[data-theme="porcelain"] .uim-magnet i {
+  opacity: calc(0.24 + var(--p) * 0.76);
+  box-shadow: 0 0 calc(var(--p) * 7px) color-mix(in srgb, var(--accent) calc(var(--p) * 38%), transparent);
+}
+
+:root[data-theme="mono"] .uim-magnet i {
+  background: var(--ink);
+  box-shadow: 0 0 calc(var(--p) * 6px) rgb(255 255 255 / calc(var(--p) * 0.35));
+}

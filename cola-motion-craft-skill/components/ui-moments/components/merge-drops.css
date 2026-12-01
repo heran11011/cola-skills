@@ -1,0 +1,94 @@
+/* ==========================================================================
+   Component: merge-drops (融合水滴 · Merge Drops)
+   Signature Accent: Glacier Cyan (#38BDF8)
+   ========================================================================== */
+
+.uim-drops-wrap {
+  --accent: #38bdf8;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.uim-drops {
+  position: relative;
+  width: 224px;
+  height: 150px;
+  border-radius: 18px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.uim-drops[data-pointer-active] {
+  cursor: grabbing;
+}
+
+/* Soft glacier-cyan volumetric halo behind the liquid droplets */
+.uim-drops-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 140px;
+  height: 86px;
+  margin: -43px 0 0 -70px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 46%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 16%, transparent) 52%,
+    transparent 76%
+  );
+  filter: blur(18px);
+  opacity: var(--merge-glow, 0.52);
+  pointer-events: none;
+  z-index: 1;
+}
+
+:root[data-theme="porcelain"] .uim-drops-glow {
+  opacity: calc(var(--merge-glow, 0.52) * 0.55);
+}
+
+:root[data-theme="mono"] .uim-drops-glow {
+  opacity: calc(var(--merge-glow, 0.52) * 0.25);
+}
+
+.uim-drops svg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+.uim-drops .uim-drop-big,
+.uim-drops .uim-drop-small {
+  fill: var(--accent);
+}
+
+/* Outer soft luminous aura on SVG goo group */
+.uim-drops .uim-goo-group {
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--accent) 42%, transparent));
+}
+
+:root[data-theme="mono"] .uim-drops .uim-goo-group {
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.32));
+}
+
+/* Crisp glass specular crescents layered cleanly above the metaball threshold */
+.uim-drops .uim-drop-spec {
+  fill: rgb(255 255 255 / 0.55);
+  pointer-events: none;
+}
+
+.uim-drops .uim-drop-spec-sm {
+  fill: rgb(255 255 255 / 0.5);
+  pointer-events: none;
+}
+
+:root[data-theme="mono"] .uim-drops .uim-drop-spec,
+:root[data-theme="mono"] .uim-drops .uim-drop-spec-sm {
+  fill: rgb(255 255 255 / 0.22);
+}
